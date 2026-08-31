@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Jogo de Reflexo</title>
+
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f4f4;
+    color: #333;
+    text-align: center;
+    padding: 30px;
+  }
+  h1 { margin-bottom: 5px; }
+  #info { color: #777; margin-top: 0; }
+
+  #placar { font-size: 20px; margin: 20px 0; }
+  #acertos { color: green; font-weight: bold; }
+  #erros { color: red; font-weight: bold; }
+
+  #tecla {
+    width: 120px;
+    height: 120px;
+    line-height: 120px;
+    font-size: 70px;
+    font-weight: bold;
+    border: 3px solid #333;
+    border-radius: 10px;
+    background: #fff;
+    margin: 20px auto;
+  }
+
+  #tempo { font-size: 18px; }
+
+  #mensagem { font-size: 22px; height: 30px; margin: 10px 0; }
+  .acerto { color: green; font-weight: bold; }
+  .erro { color: red; font-weight: bold; }
+
+  button {
+    font-size: 18px;
+    padding: 10px 25px;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  button:hover { background: #555; }
+</style>
+</head>
+
+<body onkeydown="jogar(event)">
+
+<h1>Jogo de Reflexo</h1>
+<p id="info">Pressione a tecla sorteada antes do tempo acabar (A, W, S, D)</p>
+
+<div id="placar">
+  Acertos: <span id="acertos">0</span> |
+  Erros: <span id="erros">0</span> |
+  Rodada: <span id="rodada">0</span>/100
+</div>
+
+<div id="tecla">?</div>
+<div id="tempo"></div>
+<div id="mensagem">Clique em Iniciar para jogar</div>
+
+<br>
+<button onclick="iniciar()">Iniciar</button>
+
+<script>
+var teclas = ["A", "W", "S", "D"];
+var totalRodadas = 100; 
+var tempoPorRodada = 3;
+
+var teclaAtual = "";
+var acertos = 0;
+var erros = 0;
+var rodada = 0;
+var jogando = false;
+var podeResponder = false;
+var limite = null;
+var relogio = null;
+
+function sortearTecla() {
+  var aleatorio = Math.floor(Math.random() * 4);
+  return teclas[aleatorio];
+}
+
+function atualizarPlacar() {
+  document.getElementById("acertos").innerHTML = acertos;
+  document.getElementById("erros").innerHTML = erros;
+  document.getElementById("rodada").innerHTML = rodada;
+}
+
+function feedback(texto, ok) {
+  var msg = document.getElementById("mensagem");
+  msg.innerHTML = texto;
+  msg.className = ok ? "acerto" : "erro";
+}
+
+function novaRodada() {
+  if (rodada >= totalRodadas) {
+    fimDeJogo();
+    return;
+  }
+
+  rodada++;
+  atualizarPlacar();
+
+  teclaAtual = sortearTecla();
+  document.getElementById("tecla").innerHTML = teclaAtual;
+  feedback("Pressione a tecla!", false);
+  document.getElementById("mensagem").className = "";
+  podeResponder = true;
+
+  var restante = tempoPorRodada;
+  document.getElementById("tempo").innerHTML = "Tempo: " + restante + "s";
+  clearInterval(relogio);
+  relogio = setInterval(function () {
+    restante--;
+    if (restante >= 0) {
+      document.getElementById("tempo").innerHTML = "Tempo: " + restante + "s";
+    }
+  }, 1000);
+
+  clearTimeout(limite);
+  limite = setTimeout(function () {
+    erros++;
+    feedback("Tempo esgotado! (-1)", false);
+    proxima();
+  }, tempoPorRodada * 1000);
+}
+
+function jogar(event) {
+  if (!jogando || !podeResponder) return;
+
+  var tecla = event.key.toUpperCase();
+
+  if (tecla === teclaAtual) {
+    acertos++;
+    feedback("Acertou! (+1)", true);
+  } else {
+    erros++;
+    feedback("Errou! Era " + teclaAtual + " (-1)", false);
+  }
+  proxima();
+}
+
+function proxima() {
+  podeResponder = false;
+  clearTimeout(limite);
+  clearInterval(relogio);
+  setTimeout(novaRodada, 800);
+}
+
+function iniciar() {
+  acertos = 0;
+  erros = 0;
+  rodada = 0;
+  jogando = true;
+  atualizarPlacar();
+  document.querySelector("button").blur();
+  novaRodada();
+}
+
+function fimDeJogo() {
+  jogando = false;
+  document.getElementById("tecla").innerHTML = "-";
+  document.getElementById("tempo").innerHTML = "";
+
+  feedback("Fim de jogo! " + acertos + " acertos e " + erros + " erros. " + nota, acertos >= erros);
+}
+</script>
+
+</body>
+</html>
